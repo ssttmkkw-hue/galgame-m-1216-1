@@ -1,0 +1,22 @@
+{
+  "name": "tokyo-blues",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "standalone": "npm run build && node scripts/standalone.mjs"
+  },
+  "dependencies": {
+    "lucide": "^1.93.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
