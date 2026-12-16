@@ -1215,3 +1215,146 @@ output:not(:empty) {
     font-size: 13px;
   }
 }
+#scene[data-art='crossing'] {
+  background-position: 61% center;
+}
+.hall {
+  width: min(900px, 95vw);
+  max-height: 94dvh;
+  background: radial-gradient(ellipse at 70% 0%, #253c67, #0e1d3a 51%, #061022);
+}
+.hall .panel-head {
+  padding: 10px 4%;
+}
+.hall article {
+  padding: 0 4% 4%;
+}
+.theory-tabs,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.theory-tabs {
+  padding: 12px 0;
+}
+.theory-tabs button {
+  margin: 0;
+  flex: 1;
+  font-size: 15px;
+}
+.theory-tabs .chosen {
+  background: #f1c68915;
+  color: var(--gold);
+  border-color: #edc98d99;
+}
+.workbench {
+  text-align: center;
+  border-block: 1px solid var(--edge);
+  padding: 10px 0 12px;
+}
+.pair {
+  justify-content: center;
+  margin: 10px 0;
+  color: var(--gold);
+}
+.pair span {
+  flex: 1;
+  max-width: 290px;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background: #06112799;
+  border: 1px dashed #e9c38377;
+  border-radius: 6px;
+  font: 16px/1.45 var(--serif);
+}
+.workbench [role='status'] {
+  color: #e5efff;
+  margin: 4px auto 10px;
+}
+.workbench h3,
+.workbench p {
+  margin: 6px auto;
+  max-width: 33em;
+}
+.evidence {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.evidence button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 14px;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  margin: 0;
+  border-top: 2px solid var(--color);
+  letter-spacing: 0;
+}
+.evidence small {
+  color: var(--color);
+}
+.evidence strong {
+  font: 17px var(--serif);
+}
+.evidence span {
+  font-size: 14px;
+  color: #c8d7f0;
+  line-height: 1.65;
+}
+.evidence [aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #ffde9e1c;
+  color: var(--gold);
+}
+.hall:has(.theory-tabs button:last-child.chosen) .evidence {
+  grid-template-columns: 1fr;
+}
+.ending {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+@media (max-width: 680px) {
+  .hall .panel-head {
+    padding: 6px 4%;
+  }
+  .hall h2 {
+    font-size: 19px;
+  }
+  .theory-tabs button,
+  .workbench button {
+    font-size: 13px;
+    padding: 5px 8px;
+    letter-spacing: 0;
+    gap: 4px;
+  }
+  .theory-tabs svg,
+  .workbench button svg {
+    width: 16px;
+  }
+  .workbench {
+    font-size: 14px;
+  }
+  .pair span {
+    font-size: 14px;
+  }
+  .evidence {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .evidence button {
+    padding: 10px;
+  }
+  .evidence span {
+    font-size: 13px;
+  }
+  .evidence strong {
+    font-size: 15px;
+  }
+}

@@ -8,7 +8,7 @@ const css = read(html.match(/<link rel="stylesheet"[^>]+href="\.\/(.*?)"/)[1])
   .replaceAll('../title.otf', base64('title.otf', 'font/otf'))
   .replace(/\.\.\/(art\/\w+\.webp)/g, (_, file) => base64(file, 'image/webp'))
 const art = Object.fromEntries(
-  ['station', 'store', 'river', 'books', 'witch', 'bridge', 'map'].map((name) => [
+  ['school', 'crossing', 'station', 'store', 'river', 'books', 'witch', 'bridge', 'map'].map((name) => [
     name,
     base64('art/' + name + '.webp', 'image/webp'),
   ]),

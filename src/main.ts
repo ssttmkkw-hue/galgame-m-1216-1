@@ -34,7 +34,8 @@ import {
   Sparkles,
   ArrowDown,
 } from 'lucide'
-import { chapters, places, events, beats, clues, type Art, type Place } from './story.ts'
+import { collected, inferences, pairOf, paths, type Clue } from './deduction.ts'
+import { verdicts, chapters, places, events, beats, clues, type Art, type Place } from './story.ts'
 import {
   type Game,
   type Puzzle,
@@ -55,6 +56,9 @@ import {
   puzzles,
   solved,
   advancesDay,
+  infer,
+  conclude,
+  reconsider,
 } from './game.ts'
 import { startMusic, volume, tone } from './sound.ts'
 
@@ -165,10 +169,18 @@ function pin(place: Place) {
   return `<button class="pin ${main ? 'gold' : open.length ? 'blue' : 'quiet'}" data-action="visit:${place}" style="--x:${x}%;--y:${y}%">
     <b>${icon(img)}</b><span>${places[place]}<small>${status}</small></span></button>`
 }
-const research = () => (available(g(), 'order') ? 'order' : available(g(), 'split') ? 'split' : '')
+const research = () =>
+  complete(g(), 'umbrella')
+    ? 'hall'
+    : available(g(), 'order')
+      ? 'order'
+      : available(g(), 'split')
+        ? 'split'
+        : ''
 function header(name: string, back = false) {
-  return `<header>${back ? round('back', '返回', ChevronLeft) : ''}<div class="location"><small>第 ${366 - days(g())} 夜</small>${name}</div>
-  <div class="spacer"></div><div class="days">${icon(Moon)}<span>契约剩余</span> ${days(g())} 天</div>${round('menu', '游戏菜单', Menu)}</header>`
+  const opening = g().active === 'intro'
+  return `<header>${back ? round('back', '返回', ChevronLeft) : ''}<div class="location"><small>${opening ? '序章' : '第 ' + (366 - days(g())) + ' 夜'}</small>${name}</div>
+  <div class="spacer"></div>${opening ? '' : `<div class="days">${icon(Moon)}<span>契约剩余</span> ${days(g())} 天</div>`}${round('menu', '游戏菜单', Menu)}</header>`
 }
 function companion() {
   return `<button class="companion" data-action="cat"><i class="portrait ${art() === 'witch' ? 'human' : ''}"></i><span>玛格丽特<small>${art() === 'witch' ? '魔女' : '黑猫'} · ${bond(g())}</small></span></button>`
@@ -179,7 +191,7 @@ function explore() {
     ? Object.keys(events).filter((id) => events[id].place === p && (available(g(), id) || complete(g(), id)))
     : []
   return `${header(p ? places[p] : '月见坂街区', !!p)}
-    ${btn('board', goal(g()) + icon(ChevronRight), Network, 'goal ' + (research() ? 'ready' : ''))}
+    ${btn(research() === 'hall' ? 'hall' : 'board', goal(g()) + icon(ChevronRight), Network, 'goal ' + (research() ? 'ready' : ''))}
     ${
       p
         ? `<section class="nodes"><small>地点探索　/　${list.filter((k) => complete(g(), k)).length} · ${list.length}</small>
@@ -190,7 +202,7 @@ function explore() {
             m = events[id].memory
           return btn(
             done ? 'history:' + id : 'event:' + id,
-            `<span>${events[id].title}<small>${done ? '已完成 · 回顾' : m ? '日常 · 可选' : id === 'end' ? '主线 · 进入尾声' : '主线 · 调查'}</small></span>${icon(ChevronRight)}`,
+            `<span>${events[id].title}<small>${done ? '已完成 · 回顾' : m ? '日常 · 可选' : '主线 · 调查'}</small></span>${icon(ChevronRight)}`,
             done ? Check : m ? Feather : Search,
             done ? 'quiet' : m ? 'blue' : 'gold',
           )
@@ -235,7 +247,7 @@ function story() {
       <div class="controls">
       ${btn('prev', '上句', ChevronLeft, '', !g().line)}
       ${btn('skip', '跳过已读', FastForward, '', !seen.has(lineKey(g().line)) && !seen.has(lineKey(Math.min(g().line + 1, beats(id, g().answers).length - 1))))}
-      ${btn('log', '日志', NotebookPen)}${btn('cat', '同行', Cat)}
+      ${btn('log', '日志', NotebookPen)}${id === 'intro' ? '' : btn('cat', '同行', Cat)}
       <div class="spacer"></div>
       ${options ? '' : btn(confirm ? 'night' : 'next', label, label ? ChevronRight : ArrowDown, 'advance')}
       </div>
@@ -274,9 +286,9 @@ function typeText() {
 }
 function ending() {
   return `<section class="ending"><small>第一幕　 /　完</small><h2>${g().answers.end === '0' ? '永不取消的预约' : '坐到世界的终点'}</h2>
-  ${rule}<p>契约还剩 ${days(g())} 天。<br>我们的下一站，是消失了十年的北口。</p>
+  ${rule}<p>我的推论 · ${verdicts[g().answers.verdict].title}</p><p>契约还剩 ${days(g())} 天。<br>我们的下一站，是消失了十年的北口。</p>
   <p>与玛格丽特留下了 ${memories(g()).length} 段日常回忆</p>
-  ${btn('log', '章节记录', BookOpen)}${btn('slots', '存档', Save)}${btn('title', '回到标题', House)}</section>`
+  ${btn('retry', '重新推理', RotateCcw)}${btn('log', '章节记录', BookOpen)}${btn('slots', '存档', Save)}${btn('title', '回到标题', House)}</section>`
 }
 function render() {
   clearInterval(typeTimer)
@@ -317,6 +329,7 @@ function step(choice?: number, confirm = false) {
 }
 
 function panel(title: string, html: string) {
+  dialog.classList.remove('hall')
   dialog.innerHTML = `<div class="panel-head"><h2>${title}</h2>${round('close', '关闭', X)}</div><article>${html}</article>`
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
@@ -324,10 +337,10 @@ function panel(title: string, html: string) {
 function menu() {
   panel(
     '游戏菜单',
-    `<p>${chapters[chapter(g())]} · ${days(g())} 天</p><div class="menu">
+    `<p>${chapters[chapter(g())]}${g().active === 'intro' ? '' : ' · ' + days(g()) + ' 天'}</p><div class="menu">
   ${btn('slots', '存档与读档', Save)}${btn('settings', '游戏设置', Settings)}
   ${btn('log', '章节记录', BookOpen)}${btn('board', '线索板', Network)}
-  ${btn('cat', '玛格丽特', Cat)}${btn('title', '回到标题', House)}</div>`,
+  ${g().active === 'intro' ? '' : btn('cat', '玛格丽特', Cat)}${btn('title', '回到标题', House)}</div>`,
   )
 }
 function settingsPanel() {
@@ -394,14 +407,11 @@ function board() {
   panel(
     '线索板',
     `<p>${goal(g())}</p>
-  ${task ? btn('event:' + task, task === 'order' ? '重组时间线' : '比对两份证词', Network, 'cta', !!g().active) : ''}
+  ${task === 'hall' ? btn('hall', '进入逻辑殿堂', Network, 'cta', !!g().active) : task ? btn('event:' + task, task === 'order' ? '重组时间线' : '比对两份证词', Network, 'cta', !!g().active) : ''}
   ${links()}<div class="legend">事实　 /　推测　 /　矛盾　 /　未知</div>
-  <div class="cards">${g()
-    .done.slice()
+  <div class="cards">${collected(g().done)
     .reverse()
-    .map((id) => {
-      const key = events[id].clue
-      if (!key) return ''
+    .map((key) => {
       const [type, title, text, comment] = clues[key]
       return `<details data-kind="${type}"><summary><small>${type}</small>${title}</summary><p>${text}</p>
       <blockquote>玛格丽特　「${comment}」</blockquote></details>`
@@ -409,11 +419,68 @@ function board() {
     .join('')}</div><small>点开卡片查看详情和玛格丽特的批注。</small>`,
   )
 }
+// Evidence comes only from this playthrough. Only confirmed inferences survive closing the room.
+let picked: string[] = []
+let combining = false
+function hall(feedback = '') {
+  const game = g()
+  if (!complete(game, 'umbrella') || game.active || complete(game, 'end')) return
+  const evidence = collected(game.done)
+  const count = game.deductions.length
+  const pair = combining ? pairOf(paths, picked) : undefined
+  const conclusion = pair && verdicts[pair]
+  const next = Object.keys(inferences).find((k) => !game.deductions.includes(k))
+  const cards = combining ? game.deductions : evidence
+  const label = (k: string) => (combining ? inferences[k].title : clues[k as Clue][1])
+  panel(
+    '逻辑殿堂',
+    `
+    <div class="theory-tabs">
+      ${btn('hall', '本周目线索 · ' + evidence.length, Search, combining ? '' : 'chosen')}
+      ${btn('deductions', '小推论 · ' + count + ' / 3', Network, combining ? 'chosen' : '', !count)}
+    </div>
+    <div class="workbench">
+      <small>${combining ? '选两条小推论，看看它们指向哪一种身份。' : '选两张线索推理，凑齐两条小推论即可组合。'}</small>
+      <div class="pair">${[0, 1].map((i) => `<span>${picked[i] ? label(picked[i]) : '◇'}</span>`).join(icon(Network))}</div>
+      ${feedback ? `<div role="status">${feedback}</div>` : ''}
+      ${
+        conclusion
+          ? `<h3>${conclusion.title}</h3><p>${conclusion.text}</p>${btn('present', '把猜想告诉她', Moon, 'cta')}`
+          : combining
+            ? count < 2
+              ? btn('hall', '继续寻找关联', Search)
+              : ''
+            : btn('infer', '推理', Sparkles, 'cta', picked.length !== 2) +
+              (count >= 2 ? btn('deductions', '组合推论', Network) : '') +
+              (next ? btn('help', '提示', Cat) : '')
+      }
+    </div>
+    <div class="evidence">${cards
+      .map((k) => {
+        const selected = picked.includes(k)
+        const [kind, , text] = combining ? ['推测', '', inferences[k].reasoning] : clues[k as Clue]
+        const source = combining ? inferences[k].evidence.map((c) => clues[c][1]).join(' ＋ ') : kind
+        return `<button data-action="pick:${k}" data-kind="${kind}" aria-pressed="${selected}">
+        <small>${source}</small><strong>${label(k)}</strong><span>${text}</span>
+      </button>`
+      })
+      .join('')}</div>`,
+  )
+  dialog.classList.add('hall')
+}
+
 function log() {
   const id = g().active
   panel(
     '章节记录',
     `<p>${goal(g())}</p>
+    ${
+      g().answers.verdict
+        ? `<h3>本幕推论 · ${verdicts[g().answers.verdict].title}</h3>
+      <small>${paths[g().answers.verdict].map((k) => inferences[k].title).join(' ＋ ')}</small>
+      <p>${verdicts[g().answers.verdict].text}</p>`
+        : ''
+    }
     ${id ? btn('history:' + id, '当前对话 · ' + events[id].title, History, 'cta') : ''}
     ${chapters
       .map((c, i) => {
@@ -441,6 +508,7 @@ function historyPanel(id: string) {
   const keys = g().done.slice(0, active ? undefined : g().done.indexOf(id) + 1)
   if (active) keys.push(id)
   const answers = Object.fromEntries(keys.filter((k) => g().answers[k]).map((k) => [k, g().answers[k]]))
+  if (id === 'end') answers.verdict = g().answers.verdict
   const transcript = beats(id, answers)
   if (answers[id] && events[id].options) {
     const before = beats(id, { ...answers, [id]: '' }).length
@@ -470,7 +538,7 @@ function challenge() {
       events.ticket.title,
       `<p>${prompt}</p>
       <div class="ticket"><b>月見坂　→　南口</b><hr>片道乗車券　　￥ 180
-      <strong>入鋏　23:14</strong><small>No. 012840 · TSUKIMIZAKA</small></div>
+      <strong>出場　18:14</strong><small>No. 012840 · TSUKIMIZAKA</small></div>
       <label>光照角度 <input name="tilt" type="range" min="0" max="65" value="0"></label>
       ${btn('solve', '辨认出站时间', Search, 'cta', true)}
       <details><summary>玛格丽特的提示</summary><p>${hint}</p></details>`,
@@ -565,12 +633,54 @@ function dispatch(action: string) {
         input = []
         return challenge()
       }
-      if (arg === 'end')
-        return ask('接下来将进入第一幕结尾。还想散步的话，可以先去完成蓝色日常，或手动存档。', 'finish')
       begin(g(), arg)
       break
+    case 'hall':
+    case 'deductions':
+      combining = name === 'deductions'
+      picked = []
+      return hall()
+    case 'pick': {
+      const top = dialog.scrollTop
+      if (picked.includes(arg)) picked = picked.filter((k) => k !== arg)
+      else picked = [...picked.slice(-1), arg]
+      hall()
+      if (picked.length < 2) dialog.scrollTop = top
+      return
+    }
+    case 'help': {
+      const next = Object.keys(inferences).find((k) => !g().deductions.includes(k))
+      return hall(next ? '玛格丽特　「' + inferences[next].hint + '」' : '三条推论都记下来了。')
+    }
+    case 'infer': {
+      const id = infer(g(), picked)
+      if (!id) {
+        const lead = Object.values(inferences).find((rule) =>
+          rule.evidence.some((key) => picked.includes(key)),
+        )
+        return hall(
+          lead ? '玛格丽特　「' + lead.hint + '」' : '这些能帮我们重走当晚的路。关于她的身世，换两张试试。',
+        )
+      }
+      save()
+      picked = []
+      tone(659)
+      return hall(`<h3>${inferences[id].title}</h3><p>${inferences[id].reasoning}</p>`)
+    }
+    case 'retry':
+      return ask('保留调查和日常记录，回到第三夜重新推理。当前尾声的自动存档将更新。', 'reconsider')
+    case 'reconsider':
+      reconsider(g())
+      save()
+      render()
+      picked = []
+      combining = true
+      return hall()
+    case 'present':
+      return ask('将按你的推论进入第一幕尾声。还想尝试其他推论，可以先手动存档。', 'finish')
     case 'finish':
-      begin(g(), 'end')
+      if (!conclude(g(), picked)) return hall()
+
       break
     case 'reset':
       input = []
