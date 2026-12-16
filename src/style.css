@@ -502,6 +502,10 @@ footer button,
   padding: 22px 4% 12px;
   border-radius: 12px;
   background: linear-gradient(115deg, #080f25f5, #0c1935dc);
+  -webkit-tap-highlight-color: transparent;
+}
+.textbox button:is(:hover, :active, :focus-visible) {
+  background-color: transparent;
 }
 .speaker {
   display: flex;
@@ -525,9 +529,7 @@ footer button,
   font: clamp(18px, 1.6vw, 23px)/1.95 var(--serif);
   letter-spacing: 0.055em;
 }
-.line:hover:enabled,
-.line:active:enabled {
-  background: transparent;
+.textbox .line:is(:hover, :active, :focus-visible) {
   color: inherit;
 }
 .controls {

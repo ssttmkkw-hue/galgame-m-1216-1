@@ -66,7 +66,18 @@ async function play(width, height) {
   await click('mute')
   await click('close')
   await click('new')
-  await page.locator('.line').click()
+  const line = page.locator('.line')
+  const transparent = 'rgba(0, 0, 0, 0)'
+  assert.equal(await line.evaluate((el) => getComputedStyle(el).webkitTapHighlightColor), transparent)
+  if (width < 500) {
+    await line.tap()
+  } else {
+    await line.hover()
+    await page.mouse.down()
+    assert.equal(await line.evaluate((el) => getComputedStyle(el).backgroundColor), transparent)
+    await page.mouse.up()
+  }
+  assert.equal((await state()).line, 1)
   await click('prev')
   assert.equal((await state()).line, 0)
   await click('skip')
